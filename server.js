@@ -3,14 +3,14 @@ import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCache } from './lib/cache.js';
-import { DEFAULT_PAIR, LANGUAGES, SITUATIONS } from './lib/content.js';
+import { DEFAULT_PAIR, LANGUAGES, SITUATIONS, STALL } from './lib/content.js';
 import { createSarvam, SarvamError } from './lib/sarvam.js';
 import { createTeacher } from './lib/teacher.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const MAX_BODY = 3_000_000; // 30 seconds of speech is far below this
 const MAX_READ = 20_000_000; // past this we hang up instead of answering
-const PAGES = { '/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css' };
+const PAGES = { '/': 'index.html', ...Object.fromEntries(['app.js', 'art.js', 'sound.js', 'thread.js', 'style.css'].map((f) => [`/${f}`, f])) };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const STEPS = new Set(Object.values(SITUATIONS).flatMap((s) => s.topics.flatMap((t) => [`teach-${t}`, `scene-${t}`])));
 
@@ -37,7 +37,7 @@ export function createApp(env = process.env, { cacheDir = join(here, '.cache'), 
       lines.delete(id);
       lines.set(id, s);
       if (lines.size > 3000) lines.delete(lines.keys().next().value);
-      return { id, who: s.who, kind: s.kind, lang: s.lang, text: s.text };
+      return { id, who: s.who, kind: s.kind, lang: s.lang, text: s.text, part: s.part, gloss: s.gloss };
     });
   }
 
@@ -87,7 +87,10 @@ export function createApp(env = process.env, { cacheDir = join(here, '.cache'), 
   const routes = {
     'GET /api/config': async () => ({
       live: teacher.live, pair: DEFAULT_PAIR, learner: teacher.learnerLanguages, languages: LANGUAGES,
-      situations: Object.entries(SITUATIONS).map(([id, s]) => ({ id, name: s.name })),
+      situations: Object.entries(SITUATIONS).map(([id, s]) => ({
+        id, name: s.name, done: s.done,
+        opening: Object.fromEntries(Object.keys(LANGUAGES).map((lang) => [lang, STALL[lang][s.topics[0]]])),
+      })),
     }),
     'GET /api/lesson': async (req, url) => {
       const { from, to } = pair(url.searchParams.get('from'), url.searchParams.get('to'));
@@ -97,7 +100,7 @@ export function createApp(env = process.env, { cacheDir = join(here, '.cache'), 
       return { ...l, steps: l.steps.map((s) => ({ ...s, say: publish(s.say) })), end: publish(l.end) };
     },
     'POST /api/turn': async (req) => {
-      limit(req.socket.remoteAddress);
+      if (teacher.live) limit(req.socket.remoteAddress);
       const form = await readForm(req);
       const state = readState(form.get('state'));
       const file = form.get('audio');

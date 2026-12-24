@@ -148,3 +148,6 @@ test('a new situation only translates the lines it adds', async () => {
   await get(live, '/api/lesson?from=te-IN&to=kn-IN&situation=auto');
   assert.ok(fake.calls.length <= 6, `${fake.calls.length} translations`);
 });
+test('practice costs nothing, so it is never limited', async () => {
+  for (let i = 0; i < 65; i++) assert.equal((await turn(practice, {}, { audio: null, pretend: 'right' })).status, 200);
+});
