@@ -231,6 +231,19 @@ button.bubble:active { filter: brightness(.95); }
   body:not(.inside) .nobody { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; justify-items: center; gap: 1rem; background: var(--bg); color: var(--soft); }
   .nobody .face { width: 7rem; }
 }
+@media (max-width: 359px) { .pills button { padding: 0 .45rem; font-size: .8125rem; } }
+/* A phone on its side: one short line of header, so the chat keeps its room. */
+@media (max-height: 480px) {
+  .contact { grid-template-columns: auto auto; column-gap: .6rem; justify-content: center; align-items: center; justify-items: start; text-align: left; }
+  .face-big { grid-row: 1 / 3; width: 2.75rem; height: 2.75rem; padding: 3px; }
+  .contact h2 { margin: 0; align-self: end; }
+  .contact p { align-self: start; }
+  .log { padding-top: 5rem; }
+  .bar { padding-top: .25rem; padding-bottom: max(.5rem, env(safe-area-inset-bottom)); }
+  .field, .mic { height: 3rem; }
+  .mic { width: 3rem; padding: .8rem; }
+  .top { padding-top: .25rem; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
   .playing .wave .lit { animation: none; clip-path: none; }
