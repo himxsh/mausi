@@ -20,6 +20,7 @@ h1 { font-size: clamp(2rem, 9vw, 3rem); line-height: 1.12; letter-spacing: -0.02
   padding: 1.25rem 1.25rem max(1.25rem, env(safe-area-inset-bottom));
 }
 #start, #done { justify-content: center; }
+.brand { margin: 0 0 -.75rem; color: var(--board); font-size: 1.25rem; font-weight: 700; }
 .lede { margin: 0; color: var(--soft); font-size: 1.125rem; max-width: 26rem; }
 .pair { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .75rem 1rem; }
 .pair label { color: var(--soft); }

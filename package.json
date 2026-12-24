@@ -1,8 +1,8 @@
 {
-  "name": "language-teacher",
+  "name": "mausi",
   "version": "0.1.0",
   "private": true,
-  "description": "A voice teacher that speaks your language while it teaches you another one. Built on Sarvam AI.",
+  "description": "You know your mother tongue. Now meet her sister. A voice teacher that speaks your language while it teaches you another one. Built on Sarvam AI.",
   "type": "module",
   "engines": { "node": ">=22.9" },
   "scripts": {
