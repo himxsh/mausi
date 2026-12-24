@@ -20,6 +20,8 @@
     <select id="from"></select>
     <label for="to">Teach me</label>
     <select id="to"></select>
+    <label for="situation">Where</label>
+    <select id="situation"></select>
   </div>
   <button id="go" class="primary">Start talking</button>
   <p id="startError" class="error" role="alert"></p>
@@ -57,10 +59,10 @@
 </main>
 
 <main id="done" class="screen" hidden>
-  <h1>You ordered a coffee</h1>
+  <h1 id="doneTitle"></h1>
   <ul id="learnt" class="learnt"></ul>
   <button id="again" class="primary">Do it again</button>
-  <button id="other" class="quiet">Pick another language</button>
+  <button id="other" class="quiet">Pick another lesson</button>
 </main>
 <script type="module" src="/app.js"></script>
 </body>

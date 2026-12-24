@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../server.js';
 import { startFakeSarvam } from './fake-sarvam.js';
-import { LANGUAGES, LINES, PHRASES } from '../lib/content.js';
+import { LANGUAGES, LINES, PHRASES, SITUATIONS } from '../lib/content.js';
 
 let fake, dir, live, practice;
 const listen = async (app) => {
@@ -36,19 +36,21 @@ async function turn(s, state, { audio = new Blob(['voice'], { type: 'audio/webm;
   return { status: r.status, body: await r.json() };
 }
 
-test('a lesson exists for every pair of languages, and every line can be spoken', async () => {
+test('every situation has a lesson for every pair of languages, and every line can be spoken', async () => {
+  for (const situation of Object.keys(SITUATIONS)) {
   for (const from of Object.keys(LANGUAGES)) for (const to of Object.keys(LANGUAGES)) {
     if (from === to) continue;
-    const { status, body } = await get(live, `/api/lesson?from=${from}&to=${to}`);
-    assert.equal(status, 200, `${from} to ${to}`);
+    const { status, body } = await get(live, `/api/lesson?from=${from}&to=${to}&situation=${situation}`);
+    assert.equal(status, 200, `${from} to ${to}, ${situation}`);
     assert.equal(body.steps.length, 6);
     for (const s of [...body.steps.flatMap((x) => x.say), ...body.end]) assert.ok(s.text && [from, to].includes(s.lang));
   }
-  const { body } = await get(live, '/api/lesson?from=hi-IN&to=kn-IN');
+  const { body } = await get(live, `/api/lesson?from=hi-IN&to=kn-IN&situation=${situation}`);
   for (const s of [...body.steps.flatMap((x) => x.say), ...body.end]) {
     const r = await fetch(`${live.url}/api/audio/${s.id}`);
     assert.equal(r.status, 200);
     assert.equal(await r.text(), `sound:${s.text}`);
+  }
   }
 });
 test('Hindi speakers are told which Kannada words they already know', async () => {
@@ -113,6 +115,7 @@ test('busy answers are retried, and lasting ones are explained without the key',
 test('bad requests are refused', async () => {
   assert.equal((await get(live, '/api/lesson?from=hi-IN&to=hi-IN')).status, 400);
   assert.equal((await get(live, '/api/lesson?from=constructor&to=hi-IN')).status, 400);
+  assert.equal((await get(live, '/api/lesson?from=hi-IN&to=kn-IN&situation=toString')).status, 400);
   assert.equal((await turn(live, 'not json')).status, 400);
   assert.equal((await turn(live, 'null')).status, 400);
   assert.equal((await turn(live, { step: 'teach-toString' })).status, 400);

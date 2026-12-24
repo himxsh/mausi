@@ -23,6 +23,7 @@ function fillPickers() {
   const option = (code) => new Option(config.languages[code].name, code);
   $('from').replaceChildren(...config.learner.map(option));
   $('to').replaceChildren(...Object.keys(config.languages).map(option));
+  $('situation').replaceChildren(...config.situations.map((s) => new Option(s.name, s.id)));
   $('from').value = config.pair.from;
   $('to').value = config.pair.to;
   keepApart();
@@ -42,7 +43,7 @@ async function start() {
       await context.resume();
       stream ??= await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     }
-    lesson = await api(`/api/lesson?from=${$('from').value}&to=${$('to').value}`);
+    lesson = await api(`/api/lesson?from=${$('from').value}&to=${$('to').value}&situation=${$('situation').value}`);
     show('lesson');
     play(0);
   } catch (err) {
@@ -89,7 +90,7 @@ function drawProgress() {
 
 function drawBoard(step, { hidden = false, marks } = {}) {
   const { phrase } = step;
-  $('place').textContent = step.kind === 'scene' ? 'At the coffee stall' : '';
+  $('place').textContent = step.kind === 'scene' ? lesson.place : '';
   $('phrase').lang = lesson.to;
   $('phrase').replaceChildren(...(hidden ? [] : marks
     ? marks.flatMap((w) => {
@@ -119,7 +120,7 @@ async function say(segments, mine) {
   const sounds = config.live ? segments.map((s) => fetchSound(s.id)) : [];
   for (const [i, s] of segments.entries()) {
     if (mine !== run) return false;
-    $('speaker').textContent = s.who === 'stall' ? 'Coffee stall' : 'Teacher';
+    $('speaker').textContent = s.who === 'stall' ? lesson.speaker : 'Mausi';
     $('caption').lang = s.lang;
     $('caption').textContent = s.text;
     const sound = await sounds[i];
@@ -265,6 +266,7 @@ async function send(audio, pretend) {
 // ---- End ----
 
 function finish() {
+  $('doneTitle').textContent = lesson.done;
   $('learnt').replaceChildren(...lesson.steps.filter((s) => s.kind === 'teach').map(({ phrase }) => {
     const li = document.createElement('li'), b = document.createElement('b'), span = document.createElement('span');
     b.textContent = phrase.text;

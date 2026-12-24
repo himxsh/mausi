@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCache } from './lib/cache.js';
-import { DEFAULT_PAIR, LANGUAGES } from './lib/content.js';
+import { DEFAULT_PAIR, LANGUAGES, SITUATIONS } from './lib/content.js';
 import { createSarvam, SarvamError } from './lib/sarvam.js';
 import { createTeacher } from './lib/teacher.js';
 
@@ -12,7 +12,7 @@ const MAX_BODY = 3_000_000; // 30 seconds of speech is far below this
 const MAX_READ = 20_000_000; // past this we hang up instead of answering
 const PAGES = { '/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
-const STEP = /^(teach|scene)-(coffee|sugar|price)$/;
+const STEPS = new Set(Object.values(SITUATIONS).flatMap((s) => s.topics.flatMap((t) => [`teach-${t}`, `scene-${t}`])));
 
 class BadRequest extends Error { constructor(m, status = 400) { super(m); this.status = status; } }
 
@@ -77,7 +77,7 @@ export function createApp(env = process.env, { cacheDir = join(here, '.cache'), 
   function readState(raw) {
     let s;
     try { s = JSON.parse(raw); } catch { throw new BadRequest('Bad state.'); }
-    if (!s || !STEP.test(s.step)) throw new BadRequest('Unknown step.');
+    if (!s || !STEPS.has(s.step)) throw new BadRequest('Unknown step.');
     const history = (Array.isArray(s.history) ? s.history : [])
       .filter((h) => ['user', 'assistant'].includes(h?.role) && typeof h.content === 'string')
       .slice(-6).map((h) => ({ role: h.role, content: h.content.slice(0, 600) }));
@@ -87,10 +87,13 @@ export function createApp(env = process.env, { cacheDir = join(here, '.cache'), 
   const routes = {
     'GET /api/config': async () => ({
       live: teacher.live, pair: DEFAULT_PAIR, learner: teacher.learnerLanguages, languages: LANGUAGES,
+      situations: Object.entries(SITUATIONS).map(([id, s]) => ({ id, name: s.name })),
     }),
     'GET /api/lesson': async (req, url) => {
       const { from, to } = pair(url.searchParams.get('from'), url.searchParams.get('to'));
-      const l = await teacher.lesson(from, to);
+      const situation = url.searchParams.get('situation') ?? 'coffee';
+      if (!Object.hasOwn(SITUATIONS, situation)) throw new BadRequest('That situation is not available.');
+      const l = await teacher.lesson(from, to, situation);
       return { ...l, steps: l.steps.map((s) => ({ ...s, say: publish(s.say) })), end: publish(l.end) };
     },
     'POST /api/turn': async (req) => {

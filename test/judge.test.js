@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { judge } from '../lib/judge.js';
-import { ALIASES, COGNATES, LANGUAGES, PHRASES, STALL } from '../lib/content.js';
+import { ALIASES, COGNATES, LANGUAGES, LINES, PHRASES, SITUATIONS, STALL } from '../lib/content.js';
 import { normalise } from '../lib/judge.js';
 
 const kn = (heard, topic = 'coffee') => judge(PHRASES['kn-IN'][topic].text, heard, ALIASES['kn-IN']);
@@ -34,12 +34,23 @@ test('no two sentences in one language can be mistaken for each other', () => {
 });
 test('every language has all its content, and shared words appear in its sentences', () => {
   for (const code of Object.keys(LANGUAGES)) {
-    for (const t of ['coffee', 'sugar', 'price']) assert.ok(PHRASES[code][t].text && STALL[code][t]);
-    assert.ok(STALL[code].end && ALIASES[code]);
+    for (const [id, { topics }] of Object.entries(SITUATIONS)) {
+      for (const t of topics) assert.ok(PHRASES[code][t]?.text && STALL[code][t], `${code} ${t}`);
+      assert.ok(STALL[code][`${id}_end`] && ALIASES[code], `${code} ${id}`);
+    }
   }
   for (const [topic, list] of Object.entries(COGNATES)) {
     for (const c of list) for (const [code, word] of Object.entries(c)) {
       assert.ok(normalise(PHRASES[code][topic].text).includes(normalise(word)), `${code} ${word}`);
     }
+  }
+});
+test('every situation has its teacher lines in each hand-written language', () => {
+  const topics = Object.values(SITUATIONS).flatMap((s) => s.topics);
+  assert.equal(new Set(topics).size, topics.length, 'topic names are unique');
+  for (const [lang, lines] of Object.entries(LINES)) {
+    assert.deepEqual(Object.keys(lines).sort(), Object.keys(LINES['en-IN']).sort());
+    for (const id of Object.keys(SITUATIONS)) for (const k of ['hello', 'scene', 'finish']) assert.ok(lines[`${k}_${id}`], `${lang} ${k}_${id}`);
+    for (const t of topics) assert.ok(lines[`lead_${t}`], `${lang} lead_${t}`);
   }
 });
