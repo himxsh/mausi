@@ -134,3 +134,17 @@ test('with no key the whole lesson runs and nothing reaches Sarvam', async () =>
   }
   assert.equal(fake.calls.length, 0);
 });
+test('a turn in another situation is judged against that situation', async () => {
+  fake.says = { target: 'station ಹೋಗಬೇಕು', free: 'station ಹೋಗಬೇಕು', freeLang: 'kn-IN' };
+  const { body } = await turn(live, { step: 'teach-go' });
+  assert.equal(body.result, 'pass');
+  assert.equal(body.say[0].text, LINES['hi-IN'].praise_1);
+  fake.says = { target: PHRASES['kn-IN'].coffee.text, free: PHRASES['kn-IN'].coffee.text, freeLang: 'kn-IN' };
+  assert.equal((await turn(live, { step: 'scene-kilo' })).body.next, false);
+});
+test('a new situation only translates the lines it adds', async () => {
+  await get(live, '/api/lesson?from=te-IN&to=kn-IN&situation=coffee');
+  fake.calls = [];
+  await get(live, '/api/lesson?from=te-IN&to=kn-IN&situation=auto');
+  assert.ok(fake.calls.length <= 6, `${fake.calls.length} translations`);
+});
