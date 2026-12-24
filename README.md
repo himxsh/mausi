@@ -6,11 +6,13 @@ Mausi is a language teacher built for Sarvam's Year-End Hackathon. It speaks in 
 
 ## What a lesson is like
 
+A lesson looks like a chat and works by voice. Every line is a message you can tap to hear again.
+
 1. You choose the language you speak, the language you want, and where you are: a coffee stall, an auto or a vegetable shop.
 2. Mausi teaches you three sentences out loud. Where the two languages share a word, she points it out: Hindi "shakkar kam" is Kannada "sakkare kammi".
 3. You repeat each one. If a word gets lost, she plays that word back slowly.
 4. You can ask a question in your own language at any point, and then carry on.
-5. Mausi hands you over to the stall owner, driver or seller, and you use the sentences in a conversation.
+5. The stall owner, driver or seller takes over the chat, and you use the sentences on them. If you get stuck, "Show me" says the sentence for you.
 
 Lessons are available between any two of Hindi, Kannada, Tamil, Telugu, Marathi, Bengali, Gujarati, Malayalam, Punjabi, Odia and English.
 
@@ -56,7 +58,7 @@ Finished audio and translations are kept in `.cache/`, so a repeated line costs 
 ## What is not tested yet
 
 - Live Sarvam calls. The tests use a stand-in written from Sarvam's documentation.
-- A real voice through a real microphone. The recording code has only been tried with a generated sound, in one desktop browser and no phones.
+- A real voice through a real microphone. The recording code has only been tried with a generated sound, in desktop Chrome, and on no phones.
 - Whether speech to text hears a beginner well enough. `PASS` and `WORD_OK` in `lib/judge.js` set how strict Mausi is.
 - The sentences. They were drafted with AI, and no native speaker has checked them yet.
 
