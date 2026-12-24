@@ -1,0 +1,13 @@
+{
+  "name": "language-teacher",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A voice teacher that speaks your language while it teaches you another one. Built on Sarvam AI.",
+  "type": "module",
+  "engines": { "node": ">=22.9" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "check": "node --env-file-if-exists=.env scripts/check-live.js",
+    "test": "node --test test/*.test.js"
+  }
+}
