@@ -9,6 +9,7 @@ import { createTeacher } from './lib/teacher.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const MAX_BODY = 3_000_000; // 30 seconds of speech is far below this
+const MAX_READ = 20_000_000; // past this we hang up instead of answering
 const PAGES = { '/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const STEP = /^(teach|scene)-(coffee|sugar|price)$/;
@@ -62,9 +63,12 @@ export function createApp(env = process.env, { cacheDir = join(here, '.cache'), 
     let size = 0;
     for await (const c of req) {
       size += c.length;
-      if (size > MAX_BODY) throw new BadRequest('That recording is too long.', 413);
-      chunks.push(c);
+      // Leaving this loop early closes the connection, often before the browser
+      // sees the answer. So read on without keeping the data, up to a limit.
+      if (size > MAX_READ) break;
+      if (size <= MAX_BODY) chunks.push(c);
     }
+    if (size > MAX_BODY) throw new BadRequest('That recording is too long.', 413);
     try {
       return await new Response(Buffer.concat(chunks), { headers: { 'content-type': req.headers['content-type'] ?? '' } }).formData();
     } catch { throw new BadRequest('Could not read that recording.'); }
